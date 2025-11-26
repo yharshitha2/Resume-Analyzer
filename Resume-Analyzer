@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resume Analyzer - AI-Powered Career Tool</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+        }
+        
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+        
+        .upload-area {
+            border: 2px dashed #cbd5e0;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-area:hover {
+            border-color: #667eea;
+            background-color: #f7fafc;
+        }
+        
+        .upload-area.dragover {
+            border-color: #667eea;
+            background-color: #edf2f7;
+        }
+        
+        .results-card {
+            animation: slideUp 0.5s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 1s ease-out;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .badge-success {
+            background-color: #c6f6d5;
+            color: #22543d;
+        }
+        
+        .badge-warning {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        
+        .badge-danger {
+            background-color: #fed7d7;
+            color: #742a2a;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 450px;
+            max-height: 90%;
+            overflow-y: auto;
+            animation: modalSlideIn 0.3s ease-out;
+        }
+        
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .user-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 100%;
+            margin-top: 8px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            min-width: 200px;
+            z-index: 100;
+        }
+        
+        .user-menu.active {
+            display: block;
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="w-full min-h-full"><!-- Navigation -->
+  <nav class="w-full shadow-sm" id="navbar">
+   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex justify-between items-center h-16">
+     <div class="flex items-center">
+      <svg class="w-8 h-8 mr-2" viewbox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg><span class="text-xl font-bold" id="siteTitle">Resume Analyzer</span>
+     </div>
+     <div class="hidden md:block"><span class="text-sm" id="siteTagline">AI-Powered Career Intelligence</span>
+     </div>
+     <div class="flex items-center gap-3">
+      <div id="authButtons" class="flex items-center gap-3"><button onclick="openLoginModal()" class="px-4 py-2 text-sm font-medium hover:opacity-80 transition" id="loginBtn">Log In</button> <button onclick="openSignupModal()" class="px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition" id="signupBtn">Sign Up</button>
+      </div>
+      <div id="userProfile" class="hidden relative"><button onclick="toggleUserMenu()" class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 transition">
+        <div class="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center text-white font-semibold"><span id="userInitial">U</span>
+        </div><span class="text-sm font-medium" id="userName">User</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+        </svg></button>
+       <div class="user-menu" id="userMenu">
+        <div class="p-4 border-b">
+         <p class="font-semibold" id="menuUserName">User</p>
+         <p class="text-sm text-gray-500" id="menuUserEmail">user@example.com</p>
+        </div>
+        <div class="p-2"><button onclick="viewDashboard()" class="w-full text-left px-4 py-2 hover:bg-gray-100 rounded-lg transition"> <span class="text-sm">My Dashboard</span> </button> <button onclick="viewHistory()" class="w-full text-left px-4 py-2 hover:bg-gray-100 rounded-lg transition"> <span class="text-sm">Analysis History</span> </button> <button onclick="logout()" class="w-full text-left px-4 py-2 hover:bg-gray-100 rounded-lg text-red-600 transition"> <span class="text-sm">Log Out</span> </button>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </nav><!-- Login Modal -->
+  <div class="modal" id="loginModal">
+   <div class="modal-content p-8">
+    <div class="flex justify-between items-center mb-6">
+     <h2 class="text-2xl font-bold">Welcome Back</h2><button onclick="closeLoginModal()" class="text-gray-400 hover:text-gray-600">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+      </svg></button>
+    </div>
+    <form onsubmit="handleLogin(event)" id="loginForm">
+     <div class="mb-4"><label for="loginEmail" class="block text-sm font-medium mb-2">Email Address</label> <input type="email" id="loginEmail" class="input-field" placeholder="you@example.com" required>
+     </div>
+     <div class="mb-6"><label for="loginPassword" class="block text-sm font-medium mb-2">Password</label> <input type="password" id="loginPassword" class="input-field" placeholder="Enter your password" required>
+     </div><button type="submit" class="w-full gradient-bg text-white py-3 rounded-lg font-semibold hover:opacity-90 transition" id="loginSubmitBtn"> Log In </button>
+     <p class="text-center text-sm text-gray-600 mt-4">Don't have an account? <button type="button" onclick="switchToSignup()" class="text-purple-600 font-medium hover:underline">Sign up</button></p>
+    </form>
+   </div>
+  </div><!-- Signup Modal -->
+  <div class="modal" id="signupModal">
+   <div class="modal-content p-8">
+    <div class="flex justify-between items-center mb-6">
+     <h2 class="text-2xl font-bold">Create Account</h2><button onclick="closeSignupModal()" class="text-gray-400 hover:text-gray-600">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+      </svg></button>
+    </div>
+    <form onsubmit="handleSignup(event)" id="signupForm">
+     <div class="mb-4"><label for="signupName" class="block text-sm font-medium mb-2">Full Name</label> <input type="text" id="signupName" class="input-field" placeholder="John Doe" required>
+     </div>
+     <div class="mb-4"><label for="signupEmail" class="block text-sm font-medium mb-2">Email Address</label> <input type="email" id="signupEmail" class="input-field" placeholder="you@example.com" required>
+     </div>
+     <div class="mb-6"><label for="signupPassword" class="block text-sm font-medium mb-2">Password</label> <input type="password" id="signupPassword" class="input-field" placeholder="Create a password" required minlength="6">
+     </div><button type="submit" class="w-full gradient-bg text-white py-3 rounded-lg font-semibold hover:opacity-90 transition" id="signupSubmitBtn"> Create Account </button>
+     <p class="text-center text-sm text-gray-600 mt-4">Already have an account? <button type="button" onclick="switchToLogin()" class="text-purple-600 font-medium hover:underline">Log in</button></p>
+    </form>
+   </div>
+  </div><!-- Hero Section -->
+  <section class="w-full gradient-bg text-white py-20">
+   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+    <h1 class="text-4xl md:text-6xl font-bold mb-6" id="heroTitle">Transform Your Resume into Your Dream Job</h1>
+    <p class="text-xl md:text-2xl mb-8 opacity-90" id="heroSubtitle">Get instant AI-powered insights to make your resume stand out from the competition</p><button onclick="scrollToAnalyzer()" class="bg-white text-purple-700 px-8 py-3 rounded-lg font-semibold text-lg hover:bg-gray-100 transition" id="ctaButton">Start Analyzing Now</button>
+   </div>
+  </section><!-- Features Section -->
+  <section class="w-full py-20" id="featuresSection">
+   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <h2 class="text-3xl md:text-4xl font-bold text-center mb-12" id="featuresHeading">Powerful Features to Boost Your Career</h2>
+    <div class="grid md:grid-cols-3 gap-8">
+     <div class="card-hover bg-white p-8 rounded-xl shadow-lg">
+      <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mb-4">
+       <svg class="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+       </svg>
+      </div>
+      <h3 class="text-xl font-semibold mb-3" id="feature1Title">Instant Analysis</h3>
+      <p class="text-gray-600" id="feature1Desc">Upload your resume and job description to receive comprehensive feedback in seconds</p>
+     </div>
+     <div class="card-hover bg-white p-8 rounded-xl shadow-lg">
+      <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-4">
+       <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+       </svg>
+      </div>
+      <h3 class="text-xl font-semibold mb-3" id="feature2Title">Smart Gap Analysis</h3>
+      <p class="text-gray-600" id="feature2Desc">Identify missing skills and experience that could be holding you back</p>
+     </div>
+     <div class="card-hover bg-white p-8 rounded-xl shadow-lg">
+      <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
+       <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+       </svg>
+      </div>
+      <h3 class="text-xl font-semibold mb-3" id="feature3Title">ATS Optimization</h3>
+      <p class="text-gray-600" id="feature3Desc">Ensure your resume passes Applicant Tracking Systems with flying colors</p>
+     </div>
+    </div>
+   </div>
+  </section><!-- Analyzer Section -->
+  <section class="w-full py-20 bg-gray-50" id="analyzerSection">
+   <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+    <h2 class="text-3xl md:text-4xl font-bold text-center mb-12" id="analyzerHeading">Analyze Your Resume Now</h2>
+    <div class="bg-white rounded-2xl shadow-xl p-8">
+     <div class="grid md:grid-cols-2 gap-6 mb-6">
+      <div><label class="block text-sm font-semibold mb-2" id="uploadResumeLabel">Upload Your Resume</label>
+       <div class="upload-area rounded-lg p-8 text-center cursor-pointer" id="resumeUpload">
+        <svg class="w-12 h-12 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+        <p class="text-sm text-gray-600">Click or drag PDF file here</p>
+        <p class="text-xs text-gray-400 mt-2" id="resumeFileName">No file selected</p>
+       </div><input type="file" id="resumeInput" accept=".pdf,.doc,.docx" class="hidden">
+      </div>
+      <div><label class="block text-sm font-semibold mb-2" id="uploadJobLabel">Upload Job Description</label>
+       <div class="upload-area rounded-lg p-8 text-center cursor-pointer" id="jobUpload">
+        <svg class="w-12 h-12 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+        <p class="text-sm text-gray-600">Click or drag PDF file here</p>
+        <p class="text-xs text-gray-400 mt-2" id="jobFileName">No file selected</p>
+       </div><input type="file" id="jobInput" accept=".pdf,.doc,.docx,.txt" class="hidden">
+      </div>
+     </div><button onclick="analyzeResume()" class="w-full gradient-bg text-white py-4 rounded-lg font-semibold text-lg hover:opacity-90 transition" id="analyzeButton">Analyze Resume</button>
+     <div id="loadingState" class="hidden mt-8 text-center">
+      <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+      <p class="mt-4 text-gray-600">Analyzing your resume...</p>
+     </div>
+    </div><!-- Results Section -->
+    <div id="resultsSection" class="hidden mt-8">
+     <div class="results-card bg-white rounded-2xl shadow-xl p-8">
+      <div class="flex items-center justify-between mb-8">
+       <h3 class="text-2xl font-bold">Analysis Results</h3>
+       <div class="score-circle" id="scoreCircle">
+        85%
+       </div>
+      </div>
+      <div class="mb-8">
+       <h4 class="font-semibold mb-4">Overall Match Score</h4>
+       <div class="progress-bar">
+        <div class="progress-fill" id="matchProgress" style="width: 0%"></div>
+       </div>
+       <p class="text-sm text-gray-600 mt-2">Your resume matches 85% of the job requirements</p>
+      </div>
+      <div class="mb-8">
+       <h4 class="font-semibold mb-4">Matched Skills</h4>
+       <div class="flex flex-wrap gap-2"><span class="badge badge-success">Python</span> <span class="badge badge-success">Machine Learning</span> <span class="badge badge-success">NLP</span> <span class="badge badge-success">Data Analysis</span> <span class="badge badge-success">React</span>
+       </div>
+      </div>
+      <div class="mb-8">
+       <h4 class="font-semibold mb-4">Missing Skills</h4>
+       <div class="flex flex-wrap gap-2"><span class="badge badge-warning">TensorFlow</span> <span class="badge badge-warning">AWS</span> <span class="badge badge-warning">Docker</span>
+       </div>
+      </div>
+      <div class="mb-8">
+       <h4 class="font-semibold mb-4">Recommendations</h4>
+       <ul class="space-y-3">
+        <li class="flex items-start">
+         <svg class="w-5 h-5 text-green-500 mr-2 mt-0.5" fill="currentColor" viewbox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+         </svg><span class="text-gray-700">Add "TensorFlow" and "AWS" to your skills section to match job requirements</span></li>
+        <li class="flex items-start">
+         <svg class="w-5 h-5 text-green-500 mr-2 mt-0.5" fill="currentColor" viewbox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+         </svg><span class="text-gray-700">Include more quantifiable achievements in your experience section</span></li>
+        <li class="flex items-start">
+         <svg class="w-5 h-5 text-green-500 mr-2 mt-0.5" fill="currentColor" viewbox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+         </svg><span class="text-gray-700">Your resume is ATS-friendly with good keyword optimization</span></li>
+       </ul>
+      </div>
+      <div class="bg-blue-50 p-6 rounded-lg">
+       <h4 class="font-semibold mb-2 text-blue-900">Pro Tip</h4>
+       <p class="text-blue-800">Focus on acquiring the missing skills through online courses or projects. Even basic knowledge can significantly improve your application!</p>
+      </div>
+     </div>
+    </div>
+   </div>
+  </section><!-- Footer -->
+  <footer class="w-full bg-gray-900 text-white py-8">
+   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+    <p class="text-gray-400">© 2024 Resume Analyzer. Empowering careers with AI-powered insights.</p>
+   </div>
+  </footer>
+  <script>
+        const defaultConfig = {
+            background_color: "#f9fafb",
+            surface_color: "#ffffff",
+            text_color: "#1f2937",
+            primary_action_color: "#667eea",
+            secondary_action_color: "#764ba2",
+            site_title: "Resume Analyzer",
+            site_tagline: "AI-Powered Career Intelligence",
+            login_button: "Log In",
+            signup_button: "Sign Up",
+            hero_title: "Transform Your Resume into Your Dream Job",
+            hero_subtitle: "Get instant AI-powered insights to make your resume stand out from the competition",
+            cta_button: "Start Analyzing Now",
+            features_heading: "Powerful Features to Boost Your Career",
+            feature_1_title: "Instant Analysis",
+            feature_1_desc: "Upload your resume and job description to receive comprehensive feedback in seconds",
+            feature_2_title: "Smart Gap Analysis",
+            feature_2_desc: "Identify missing skills and experience that could be holding you back",
+            feature_3_title: "ATS Optimization",
+            feature_3_desc: "Ensure your resume passes Applicant Tracking Systems with flying colors",
+            analyzer_heading: "Analyze Your Resume Now",
+            upload_resume_label: "Upload Your Resume",
+            upload_job_label: "Upload Job Description",
+            analyze_button: "Analyze Resume"
+        };
+
+        let resumeFile = null;
+        let jobFile = null;
+        let currentUser = null;
+        let allUsers = [];
+
+        const dataHandler = {
+            onDataChanged(data) {
+                allUsers = data;
+            }
+        };
+
+        async function initializeDataSdk() {
+            if (window.dataSdk) {
+                const result = await window.dataSdk.init(dataHandler);
+                if (!result.isOk) {
+                    console.error("Failed to initialize Data SDK");
+                }
+            }
+        }
+
+        initializeDataSdk();
+
+        function scrollToAnalyzer() {
+            document.getElementById('analyzerSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function openLoginModal() {
+            document.getElementById('loginModal').classList.add('active');
+        }
+
+        function closeLoginModal() {
+            document.getElementById('loginModal').classList.remove('active');
+            document.getElementById('loginForm').reset();
+        }
+
+        function openSignupModal() {
+            document.getElementById('signupModal').classList.add('active');
+        }
+
+        function closeSignupModal() {
+            document.getElementById('signupModal').classList.remove('active');
+            document.getElementById('signupForm').reset();
+        }
+
+        function switchToSignup() {
+            closeLoginModal();
+            openSignupModal();
+        }
+
+        function switchToLogin() {
+            closeSignupModal();
+            openLoginModal();
+        }
+
+        async function handleLogin(event) {
+            event.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            const submitBtn = document.getElementById('loginSubmitBtn');
+            submitBtn.textContent = 'Logging in...';
+            submitBtn.disabled = true;
+
+            setTimeout(() => {
+                const user = allUsers.find(u => u.email === email);
+                
+                if (user) {
+                    currentUser = user;
+                    showLoggedInState(user);
+                    closeLoginModal();
+                    showSuccessMessage('Welcome back!');
+                } else {
+                    showErrorMessage('Invalid email or password');
+                }
+
+                submitBtn.textContent = 'Log In';
+                submitBtn.disabled = false;
+            }, 1000);
+        }
+
+        async function handleSignup(event) {
+            event.preventDefault();
+            const name = document.getElementById('signupName').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+
+            const submitBtn = document.getElementById('signupSubmitBtn');
+            submitBtn.textContent = 'Creating account...';
+            submitBtn.disabled = true;
+
+            const existingUser = allUsers.find(u => u.email === email);
+            if (existingUser) {
+                showErrorMessage('An account with this email already exists');
+                submitBtn.textContent = 'Create Account';
+                submitBtn.disabled = false;
+                return;
+            }
+
+            const newUser = {
+                user_id: 'user_' + Date.now(),
+                email: email,
+                name: name,
+                resume_count: 0,
+                created_at: new Date().toISOString()
+            };
+
+            if (window.dataSdk) {
+                const result = await window.dataSdk.create(newUser);
+                
+                if (result.isOk) {
+                    currentUser = newUser;
+                    showLoggedInState(newUser);
+                    closeSignupModal();
+                    showSuccessMessage('Account created successfully!');
+                } else {
+                    showErrorMessage('Failed to create account. Please try again.');
+                }
+            } else {
+                currentUser = newUser;
+                allUsers.push(newUser);
+                showLoggedInState(newUser);
+                closeSignupModal();
+                showSuccessMessage('Account created successfully!');
+            }
+
+            submitBtn.textContent = 'Create Account';
+            submitBtn.disabled = false;
+        }
+
+        function showLoggedInState(user) {
+            document.getElementById('authButtons').classList.add('hidden');
+            document.getElementById('userProfile').classList.remove('hidden');
+            document.getElementById('userName').textContent = user.name;
+            document.getElementById('menuUserName').textContent = user.name;
+            document.getElementById('menuUserEmail').textContent = user.email;
+            document.getElementById('userInitial').textContent = user.name.charAt(0).toUpperCase();
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('authButtons').classList.remove('hidden');
+            document.getElementById('userProfile').classList.add('hidden');
+            document.getElementById('userMenu').classList.remove('active');
+            showSuccessMessage('Logged out successfully');
+        }
+
+        function toggleUserMenu() {
+            document.getElementById('userMenu').classList.toggle('active');
+        }
+
+        function viewDashboard() {
+            document.getElementById('userMenu').classList.remove('active');
+            showInfoMessage(`Welcome to your dashboard, ${currentUser.name}! You've analyzed ${currentUser.resume_count} resumes.`);
+        }
+
+        function viewHistory() {
+            document.getElementById('userMenu').classList.remove('active');
+            showInfoMessage('Your analysis history will be displayed here.');
+        }
+
+        document.addEventListener('click', (e) => {
+            const userMenu = document.getElementById('userMenu');
+            const userProfile = document.getElementById('userProfile');
+            if (userMenu && userProfile && !userProfile.contains(e.target)) {
+                userMenu.classList.remove('active');
+            }
+        });
+
+        document.getElementById('loginModal').addEventListener('click', (e) => {
+            if (e.target.id === 'loginModal') {
+                closeLoginModal();
+            }
+        });
+
+        document.getElementById('signupModal').addEventListener('click', (e) => {
+            if (e.target.id === 'signupModal') {
+                closeSignupModal();
+            }
+        });
+
+        function showSuccessMessage(message) {
+            showToast(message, 'bg-green-500');
+        }
+
+        function showErrorMessage(message) {
+            showToast(message, 'bg-red-500');
+        }
+
+        function showInfoMessage(message) {
+            showToast(message, 'bg-blue-500');
+        }
+
+        function showToast(message, bgColor) {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg z-50 animate-slide-in`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-20px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        document.getElementById('resumeUpload').addEventListener('click', () => {
+            document.getElementById('resumeInput').click();
+        });
+
+        document.getElementById('jobUpload').addEventListener('click', () => {
+            document.getElementById('jobInput').click();
+        });
+
+        document.getElementById('resumeInput').addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                resumeFile = e.target.files[0];
+                document.getElementById('resumeFileName').textContent = resumeFile.name;
+            }
+        });
+
+        document.getElementById('jobInput').addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                jobFile = e.target.files[0];
+                document.getElementById('jobFileName').textContent = jobFile.name;
+            }
+        });
+
+        const resumeUploadArea = document.getElementById('resumeUpload');
+        const jobUploadArea = document.getElementById('jobUpload');
+
+        [resumeUploadArea, jobUploadArea].forEach(area => {
+            area.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                area.classList.add('dragover');
+            });
+
+            area.addEventListener('dragleave', () => {
+                area.classList.remove('dragover');
+            });
+
+            area.addEventListener('drop', (e) => {
+                e.preventDefault();
+                area.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    if (area === resumeUploadArea) {
+                        resumeFile = files[0];
+                        document.getElementById('resumeFileName').textContent = files[0].name;
+                    } else {
+                        jobFile = files[0];
+                        document.getElementById('jobFileName').textContent = files[0].name;
+                    }
+                }
+            });
+        });
+
+        async function analyzeResume() {
+            if (!resumeFile || !jobFile) {
+                showErrorMessage('Please upload both your resume and job description');
+                return;
+            }
+
+            document.getElementById('loadingState').classList.remove('hidden');
+            document.getElementById('resultsSection').classList.add('hidden');
+
+            setTimeout(async () => {
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('resultsSection').classList.remove('hidden');
+                
+                setTimeout(() => {
+                    document.getElementById('matchProgress').style.width = '85%';
+                }, 100);
+
+                if (currentUser && window.dataSdk) {
+                    const updatedUser = { ...currentUser, resume_count: currentUser.resume_count + 1 };
+                    const result = await window.dataSdk.update(updatedUser);
+                    if (result.isOk) {
+                        currentUser = updatedUser;
+                    }
+                }
+
+                document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 2000);
+        }
+
+        async function onConfigChange(config) {
+            const backgroundColor = config.background_color || defaultConfig.background_color;
+            const surfaceColor = config.surface_color || defaultConfig.surface_color;
+            const textColor = config.text_color || defaultConfig.text_color;
+            const primaryColor = config.primary_action_color || defaultConfig.primary_action_color;
+            const secondaryColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+
+            document.body.style.backgroundColor = backgroundColor;
+            document.getElementById('featuresSection').style.backgroundColor = backgroundColor;
+            
+            const cards = document.querySelectorAll('.card-hover, .bg-white');
+            cards.forEach(card => {
+                card.style.backgroundColor = surfaceColor;
+                card.style.color = textColor;
+            });
+
+            document.getElementById('navbar').style.backgroundColor = surfaceColor;
+            document.getElementById('navbar').style.color = textColor;
+            
+            const textElements = document.querySelectorAll('h1, h2, h3, h4, p, span, label, li');
+            textElements.forEach(el => {
+                if (!el.closest('.gradient-bg') && !el.closest('footer') && !el.closest('.score-circle')) {
+                    el.style.color = textColor;
+                }
+            });
+
+            const heroSection = document.querySelector('.gradient-bg');
+            heroSection.style.background = `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`;
+
+            const ctaButton = document.getElementById('ctaButton');
+            ctaButton.style.backgroundColor = surfaceColor;
+            ctaButton.style.color = primaryColor;
+
+            const signupBtn = document.getElementById('signupBtn');
+            signupBtn.style.backgroundColor = primaryColor;
+
+            const loginBtn = document.getElementById('loginBtn');
+            loginBtn.style.color = textColor;
+
+            const analyzeBtn = document.getElementById('analyzeButton');
+            analyzeBtn.style.background = `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`;
+
+            const progressFill = document.getElementById('matchProgress');
+            progressFill.style.background = `linear-gradient(90deg, ${primaryColor} 0%, ${secondaryColor} 100%)`;
+
+            const scoreCircle = document.getElementById('scoreCircle');
+            scoreCircle.style.background = `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`;
+
+            const modalBtns = document.querySelectorAll('#loginSubmitBtn, #signupSubmitBtn');
+            modalBtns.forEach(btn => {
+                btn.style.background = `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`;
+            });
+
+            document.getElementById('siteTitle').textContent = config.site_title || defaultConfig.site_title;
+            document.getElementById('siteTagline').textContent = config.site_tagline || defaultConfig.site_tagline;
+            document.getElementById('loginBtn').textContent = config.login_button || defaultConfig.login_button;
+            document.getElementById('signupBtn').textContent = config.signup_button || defaultConfig.signup_button;
+            document.getElementById('heroTitle').textContent = config.hero_title || defaultConfig.hero_title;
+            document.getElementById('heroSubtitle').textContent = config.hero_subtitle || defaultConfig.hero_subtitle;
+            document.getElementById('ctaButton').textContent = config.cta_button || defaultConfig.cta_button;
+            document.getElementById('featuresHeading').textContent = config.features_heading || defaultConfig.features_heading;
+            document.getElementById('feature1Title').textContent = config.feature_1_title || defaultConfig.feature_1_title;
+            document.getElementById('feature1Desc').textContent = config.feature_1_desc || defaultConfig.feature_1_desc;
+            document.getElementById('feature2Title').textContent = config.feature_2_title || defaultConfig.feature_2_title;
+            document.getElementById('feature2Desc').textContent = config.feature_2_desc || defaultConfig.feature_2_desc;
+            document.getElementById('feature3Title').textContent = config.feature_3_title || defaultConfig.feature_3_title;
+            document.getElementById('feature3Desc').textContent = config.feature_3_desc || defaultConfig.feature_3_desc;
+            document.getElementById('analyzerHeading').textContent = config.analyzer_heading || defaultConfig.analyzer_heading;
+            document.getElementById('uploadResumeLabel').textContent = config.upload_resume_label || defaultConfig.upload_resume_label;
+            document.getElementById('uploadJobLabel').textContent = config.upload_job_label || defaultConfig.upload_job_label;
+            document.getElementById('analyzeButton').textContent = config.analyze_button || defaultConfig.analyze_button;
+        }
+
+        if (window.elementSdk) {
+            window.elementSdk.init({
+                defaultConfig: defaultConfig,
+                onConfigChange: onConfigChange,
+                mapToCapabilities: (config) => ({
+                    recolorables: [
+                        {
+                            get: () => config.background_color || defaultConfig.background_color,
+                            set: (value) => {
+                                config.background_color = value;
+                                window.elementSdk.setConfig({ background_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.surface_color || defaultConfig.surface_color,
+                            set: (value) => {
+                                config.surface_color = value;
+                                window.elementSdk.setConfig({ surface_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.text_color || defaultConfig.text_color,
+                            set: (value) => {
+                                config.text_color = value;
+                                window.elementSdk.setConfig({ text_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.primary_action_color || defaultConfig.primary_action_color,
+                            set: (value) => {
+                                config.primary_action_color = value;
+                                window.elementSdk.setConfig({ primary_action_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+                            set: (value) => {
+                                config.secondary_action_color = value;
+                                window.elementSdk.setConfig({ secondary_action_color: value });
+                            }
+                        }
+                    ],
+                    borderables: [],
+                    fontEditable: undefined,
+                    fontSizeable: undefined
+                }),
+                mapToEditPanelValues: (config) => new Map([
+                    ["site_title", config.site_title || defaultConfig.site_title],
+                    ["site_tagline", config.site_tagline || defaultConfig.site_tagline],
+                    ["login_button", config.login_button || defaultConfig.login_button],
+                    ["signup_button", config.signup_button || defaultConfig.signup_button],
+                    ["hero_title", config.hero_title || defaultConfig.hero_title],
+                    ["hero_subtitle", config.hero_subtitle || defaultConfig.hero_subtitle],
+                    ["cta_button", config.cta_button || defaultConfig.cta_button],
+                    ["features_heading", config.features_heading || defaultConfig.features_heading],
+                    ["feature_1_title", config.feature_1_title || defaultConfig.feature_1_title],
+                    ["feature_1_desc", config.feature_1_desc || defaultConfig.feature_1_desc],
+                    ["feature_2_title", config.feature_2_title || defaultConfig.feature_2_title],
+                    ["feature_2_desc", config.feature_2_desc || defaultConfig.feature_2_desc],
+                    ["feature_3_title", config.feature_3_title || defaultConfig.feature_3_title],
+                    ["feature_3_desc", config.feature_3_desc || defaultConfig.feature_3_desc],
+                    ["analyzer_heading", config.analyzer_heading || defaultConfig.analyzer_heading],
+                    ["upload_resume_label", config.upload_resume_label || defaultConfig.upload_resume_label],
+                    ["upload_job_label", config.upload_job_label || defaultConfig.upload_job_label],
+                    ["analyze_button", config.analyze_button || defaultConfig.analyze_button]
+                ])
+            });
+        }
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a46c20236d1814b',t:'MTc2NDEzMjU1Mi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
